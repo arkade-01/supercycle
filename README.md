@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SuperCycle
 
-## Getting Started
+Solana token lifecycle tracker. Paste any token address, get an instant classification of where it sits in its lifecycle — from launch through hype to death — powered by real-time Birdeye data, rule-based signal scoring, and AI-generated summaries. No LLM calls, no latency tax; everything is computed deterministically on the server.
 
-First, run the development server:
+## Live
+
+> **[supercycle.vercel.app](https://supercycle.vercel.app)** *(update after deploy)*
+
+## Tech Stack
+
+| Layer | Tech |
+|-------|------|
+| Framework | Next.js 16 (App Router, Turbopack) |
+| Language | TypeScript (strict) |
+| API | Next.js Route Handler (`app/api/token/[address]/route.ts`) |
+| Data | Birdeye Public API |
+| Scoring | Custom rule-based engine (`packages/scorer`) |
+| Summaries | Template-based generator (`packages/ai`) |
+| Styling | Tailwind CSS v4 + custom glassmorphism design system |
+
+## Lifecycle Stages
+
+Tokens are classified into one of **6 stages** based on weighted signal scoring:
+
+| Stage | Key Signals |
+|-------|-------------|
+| **Launch** | Age < 24h, holders < 200, volume < $50K |
+| **Accumulation** | Buy/sell ratio > 1.2, holders growing, price flat (±15%) |
+| **Hype** | Price up 50%+, holder spike, buy pressure > 1.5x, high volume |
+| **Distribution** | Buy/sell < 1, alpha wallets selling, liquidity draining |
+| **Bleed** | Price down 20%+, declining liquidity, holders leaving |
+| **Dead** | Volume < $5K, no holder growth, price cratered |
+
+### Signals Extracted
+
+- `priceChange24h` — from token overview
+- `volume24h` — 24h USD volume (`v24hUSD`)
+- `holderCount` / `holderTrend` — holder count + unique wallet delta
+- `buySellRatio` — computed from recent transactions
+- `liquidityChange24h` — approximated from OHLCV volume trend
+- `rugRiskScore` — locally computed (0–100) from top-10 holder concentration, liquidity/mcap ratio, and holder count
+- `alphaWalletFlow` — checked against a curated list of known wallets
+
+## Birdeye Endpoints Used
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /defi/token_overview` | Core token data (price, volume, holders, liquidity, mcap) |
+| `GET /defi/ohlcv` | 24h candles for liquidity change approximation |
+| `GET /defi/txs/token` | Recent transactions for buy/sell ratio |
+
+All calls run in parallel via `Promise.allSettled` with automatic retry + exponential backoff on 429s.
+
+## Project Structure
+
+```
+supercycle/
+├── app/
+│   ├── api/token/[address]/route.ts   # API route handler
+│   ├── page.tsx                        # Dashboard UI
+│   ├── globals.css                     # Design system
+│   └── layout.tsx
+├── packages/
+│   ├── birdeye/src/                    # Typed Birdeye API client
+│   ├── scorer/src/                     # Lifecycle scoring engine
+│   └── ai/src/                         # Rule-based summary generator
+├── .env.local                          # API keys (not committed)
+└── package.json
+```
+
+## Local Setup
+
+### 1. Clone & install
+
+```bash
+git clone https://github.com/your-username/supercycle.git
+cd supercycle
+npm install
+```
+
+### 2. Environment variables
+
+Create `.env.local` in the project root:
+
+```env
+BIRDEYE_API_KEY=your_birdeye_api_key_here
+```
+
+Get a free API key at [birdeye.so](https://birdeye.so).
+
+### 3. Run
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000), paste a Solana token address, hit Analyze.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4. Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+## License
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
