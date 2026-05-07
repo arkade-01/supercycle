@@ -4,7 +4,7 @@ Solana token lifecycle tracker. Paste any token address, get an instant classifi
 
 ## Live
 
-> **[supercycle.vercel.app](https://supercycle.vercel.app)** *(update after deploy)*
+> **[supercycle.vercel.app](https://supercycle-mu.vercel.app/)**
 
 ## Tech Stack
 
